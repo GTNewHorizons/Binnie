@@ -1,6 +1,7 @@
 package binnie.core.genetics;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -17,6 +18,7 @@ import binnie.botany.api.IFlowerRoot;
 import binnie.botany.genetics.AlleleColor;
 import binnie.core.BinnieCore;
 import binnie.core.ManagerBase;
+import binnie.extrabees.genetics.ExtraBeeMutation;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import forestry.api.apiculture.IBeeRoot;
 import forestry.api.arboriculture.ITreeRoot;
@@ -146,11 +148,45 @@ public class ManagerGenetics extends ManagerBase {
         return (system == null) ? null : system.getConversion(stack);
     }
 
-    private void refreshData() {
+    /** Registry sizes the data was last built from, see {@link #registryKey()} */
+    private int[] refreshedFor;
+
+    private synchronized void refreshData() {
         loadAlleles();
         for (BreedingSystem system : Binnie.Genetics.getActiveSystems()) {
             system.calculateArrays();
         }
+        refreshedFor = registryKey();
+    }
+
+    /**
+     * World load used to rebuild everything for every dimension (and the client world), about 30ms each in GTNH, even
+     * though the result only depends on Forestry's registries. Rebuild only when something was registered or
+     * blacklisted since the last build.
+     */
+    private synchronized void refreshDataIfChanged() {
+        if (refreshedFor != null && Arrays.equals(refreshedFor, registryKey())) {
+            return;
+        }
+        refreshData();
+    }
+
+    private static int[] registryKey() {
+        final Collection<ISpeciesRoot> roots = AlleleManager.alleleRegistry.getSpeciesRoot().values();
+        final int[] key = new int[6 + roots.size() * 3];
+        int i = 0;
+        key[i++] = AlleleManager.alleleRegistry.getRegisteredAlleles().size();
+        key[i++] = AlleleManager.alleleRegistry.getAlleleBlacklist().size();
+        key[i++] = AlleleManager.alleleRegistry.getRegisteredClassifications().size();
+        key[i++] = ExtraBeeMutation.mutations.size();
+        key[i++] = Binnie.Genetics.getActiveSystems().size();
+        key[i++] = roots.size();
+        for (ISpeciesRoot root : roots) {
+            key[i++] = root.getIndividualTemplates().size();
+            key[i++] = root.getMutations(false) == null ? -1 : root.getMutations(false).size();
+            key[i++] = root.getKaryotype().length;
+        }
+        return key;
     }
 
     private void loadAlleles() {
@@ -225,7 +261,7 @@ public class ManagerGenetics extends ManagerBase {
 
         @SubscribeEvent
         public void onWorldLoad(WorldEvent.Load event) {
-            refreshData();
+            refreshDataIfChanged();
         }
     }
 }
