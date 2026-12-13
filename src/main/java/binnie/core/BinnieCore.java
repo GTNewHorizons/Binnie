@@ -9,6 +9,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 
+import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
+
 import binnie.Binnie;
 import binnie.core.block.MultipassBlockRenderer;
 import binnie.core.block.TileEntityMetadata;
@@ -69,6 +71,7 @@ public class BinnieCore extends AbstractMod {
     public static ItemFieldKit fieldKit;
 
     public BinnieCore() {
+        ConfigurationManager.registerConfig(BCConfig.class);
         MinecraftForge.EVENT_BUS.register(new EventHandler());
     }
 
