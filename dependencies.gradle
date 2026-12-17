@@ -1,7 +1,7 @@
 // Add your dependencies here
 
 dependencies {
-    api('com.github.GTNewHorizons:ForestryMC:4.11.39:dev')
+    api('com.github.GTNewHorizons:ForestryMC:4.11.42:dev')
     implementation('com.github.GTNewHorizons:GTNHLib:0.11.54:dev')
 
     devOnlyNonPublishable('com.github.GTNewHorizons:NotEnoughItems:2.8.162-GTNH:dev')

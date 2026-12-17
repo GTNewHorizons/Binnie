@@ -15,8 +15,6 @@ import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidStack;
 
-import com.mojang.authlib.GameProfile;
-
 import binnie.Binnie;
 import binnie.botany.Botany;
 import binnie.botany.api.EnumAcidity;
@@ -348,7 +346,7 @@ public class GardenLogic extends FarmLogic {
     private boolean trySetCrop(Vect position) {
         for (IFarmable farmable : farmables) {
             boolean success = housing.plantGermling(farmable, world, position.x, position.y, position.z);
-            if (!success || !(housing instanceof IOwnable)) {
+            if (!success || !(housing instanceof IOwnable housing2)) {
                 continue;
             }
 
@@ -357,13 +355,7 @@ public class GardenLogic extends FarmLogic {
                 return true;
             }
 
-            try {
-                IOwnable housing2 = (IOwnable) housing;
-                GameProfile prof = (GameProfile) IOwnable.class.getMethod("getOwnerProfile").invoke(housing2);
-                ((TileEntityFlower) tile).setOwner(prof);
-            } catch (Exception ex) {
-                // ignored
-            }
+            ((TileEntityFlower) tile).setOwner(housing2.getOwner());
             return true;
         }
         return false;
