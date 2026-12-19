@@ -58,6 +58,7 @@ import binnie.core.craftgui.resource.minecraft.CraftGUITexture;
 import binnie.core.craftgui.window.Panel;
 import binnie.core.machines.Machine;
 import binnie.core.machines.transfer.TransferRequest;
+import binnie.core.nei.NEIHook;
 import binnie.core.network.packet.MessageCraftGUI;
 import binnie.core.util.I18N;
 import binnie.genetics.craftgui.WindowMachine;
@@ -104,7 +105,7 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
             tabs2 = new Integer[] { 4, 5, 6, 7 };
         }
         boolean doubleTabbed = tabs2.length > 0;
-        int compartmentPageWidth = 16 + 18 * inv.getPageSize() / 5;
+        int compartmentPageWidth = 16 + 18 * inv.getPageSize() / Compartment.PackageCompartment.ROWS_PER_TAB;
         int compartmentPageHeight = 106;
         int compartmentWidth = compartmentPageWidth + (doubleTabbed ? 48 : 24);
 
@@ -193,8 +194,12 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
                 slotsIDs[k] = i++;
             }
 
-            new ControlSlotArray(thisPage, 8, 8, inv.getPageSize() / 5, 5)
-                    .create(actions, InventoryType.Machine, slotsIDs);
+            new ControlSlotArray(
+                    thisPage,
+                    8,
+                    8,
+                    inv.getPageSize() / Compartment.PackageCompartment.ROWS_PER_TAB,
+                    Compartment.PackageCompartment.ROWS_PER_TAB).create(actions, InventoryType.Machine, slotsIDs);
         }
         MessageCraftGUI.sendToServer(actions);
         x += compartmentPageWidth;
@@ -447,6 +452,7 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
             private void updateSearch() {
                 Map<Integer, String> slotIds = new HashMap<>();
                 IInventory inv = getInventory();
+                String textSearchLower = textSearch == null ? null : textSearch.toLowerCase();
                 for (int i = 0; i < inv.getSizeInventory(); ++i) {
                     ItemStack stack = inv.getStackInSlot(i);
                     if (stack == null) {
@@ -454,7 +460,16 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
                     }
 
                     String name = stack.getDisplayName().toLowerCase();
-                    if (textSearch == null || name.contains(textSearch)) {
+                    boolean matches;
+                    if (NEIHook.enabled && textSearch != null && !textSearch.isEmpty()) {
+                        // Use NEI's own search filter, so this dialog finds the same items NEI
+                        // highlights in inventories for the same search text (mod name, tooltip,
+                        // ore dictionary, identifier, search prefixes, ...).
+                        matches = NEIHook.matchesSearch(textSearch, stack);
+                    } else {
+                        matches = textSearchLower == null || name.contains(textSearchLower);
+                    }
+                    if (matches) {
                         Block block = Block.getBlockFromItem(stack.getItem());
                         if ((includeBlocks || block == Blocks.air) && (includeItems || block != Blocks.air)) {
                             slotIds.put(i, name);
