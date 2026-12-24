@@ -165,7 +165,7 @@ public class ComponentInventorySlots extends ComponentInventory implements IInve
 
     @Override
     public boolean hasCustomInventoryName() {
-        return true;
+        return false;
     }
 
     @Override
