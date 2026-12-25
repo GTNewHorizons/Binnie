@@ -302,7 +302,7 @@ public class WindowFieldKit extends Window {
         }
 
         ItemStack stack = getWindowInventory().getStackInSlot(0);
-        if (stack == null) {
+        if (stack == null || getWindowInventory().getStackInSlot(1) == null) {
             return;
         }
 

@@ -4,9 +4,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 
+import binnie.core.craftgui.minecraft.EnumColor;
 import binnie.core.machines.IMachine;
 import binnie.core.machines.inventory.ComponentInventorySlots;
 import binnie.core.machines.network.INetwork;
@@ -74,7 +76,7 @@ class ComponentCompartmentInventory extends ComponentInventorySlots implements I
 
     @Override
     public void receiveGuiNBT(Side side, EntityPlayer player, String name, NBTTagCompound nbt) {
-        if (name.equals("comp-tabs")) {
+        if (side == Side.CLIENT && name.equals("comp-tabs")) {
             NBTTagList tags = nbt.getTagList("tabs", 10);
             for (int i = 0; i < tags.tagCount(); ++i) {
                 NBTTagCompound tag = tags.getCompoundTagAt(i);
@@ -84,13 +86,39 @@ class ComponentCompartmentInventory extends ComponentInventorySlots implements I
             }
             cachedGuiNBT = null;
         }
-        if (name.equals("comp-change-tab")) {
-            CompartmentTab tab2 = new CompartmentTab(0);
-            tab2.readFromNBT(nbt);
-            tabs.put(tab2.getId(), tab2);
-            cachedGuiNBT = null;
-            getMachine().getTileEntity().markDirty();
+        if (side == Side.SERVER) {
+            changeTab(player, name, nbt);
         }
+    }
+
+    private void changeTab(EntityPlayer player, String name, NBTTagCompound nbt) {
+        int id = nbt.getByte("id");
+        if (id < 0 || id >= numberOfTabs) {
+            return;
+        }
+        CompartmentTab tab = getTab(id);
+        switch (name) {
+            case "comp-tab-name" -> tab.setName(nbt.getString("name"));
+            case "comp-tab-icon" -> {
+                ItemStack held = player.inventory.getItemStack();
+                if (held == null) {
+                    return;
+                }
+                tab.setIcon(held);
+            }
+            case "comp-tab-color" -> {
+                int color = nbt.getByte("color");
+                if (color < 0 || color >= EnumColor.VALUES.length) {
+                    return;
+                }
+                tab.setColor(EnumColor.VALUES[color]);
+            }
+            default -> {
+                return;
+            }
+        }
+        cachedGuiNBT = null;
+        getMachine().getTileEntity().markDirty();
     }
 
     @Override
