@@ -25,7 +25,11 @@ class CompartmentTab implements INBTTagable {
     public void readFromNBT(NBTTagCompound nbt) {
         name = nbt.getString("name");
         icon = ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("icon"));
-        color = EnumColor.VALUES[nbt.getByte("color")];
+        if (icon == null) {
+            icon = new ItemStack(Items.paper);
+        }
+        int colorId = nbt.getByte("color");
+        color = colorId >= 0 && colorId < EnumColor.VALUES.length ? EnumColor.VALUES[colorId] : EnumColor.White;
         id = nbt.getByte("id");
     }
 
@@ -60,7 +64,8 @@ class CompartmentTab implements INBTTagable {
     }
 
     public void setIcon(ItemStack icon) {
-        this.icon = icon;
+        this.icon = icon.copy();
+        this.icon.stackSize = 1;
     }
 
     public void setColor(EnumColor color) {
