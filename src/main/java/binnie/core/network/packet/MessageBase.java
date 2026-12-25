@@ -1,9 +1,9 @@
 package binnie.core.network.packet;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
 import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 
 import io.netty.buffer.ByteBuf;
@@ -36,7 +36,7 @@ public class MessageBase {
 
         byte[] compressed = new byte[length];
         data.readBytes(compressed);
-        return CompressedStreamTools.readCompressed(new ByteArrayInputStream(compressed));
+        return CompressedStreamTools.func_152457_a(compressed, new NBTSizeTracker(2097152L));
     }
 
     protected void writeNBTTagCompound(NBTTagCompound nbttagcompound, ByteBuf data) throws IOException {

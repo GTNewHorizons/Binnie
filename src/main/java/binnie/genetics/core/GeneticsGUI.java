@@ -76,10 +76,11 @@ public enum GeneticsGUI implements IBinnieGUID {
         }
 
         try {
+            // The databases open from an item, there's no block behind them
             if (this == GeneticsGUI.Database || this == GeneticsGUI.GeneBank) {
-                window = WindowGeneBank.create(player, object, side);
+                window = WindowGeneBank.create(player, null, side);
             } else if (this == GeneticsGUI.DatabaseNEI) {
-                window = WindowGeneBankNEI.create(player, object, side);
+                window = WindowGeneBankNEI.create(player, null, side);
             } else {
                 window = getWindow(player, object, side);
             }
