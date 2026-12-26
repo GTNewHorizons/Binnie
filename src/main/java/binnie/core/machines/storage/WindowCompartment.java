@@ -275,11 +275,10 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
 
             @Override
             public void onEvent(EventTextEdit event) {
-                CompartmentTab tab = getCurrentTab();
-                tab.setName(event.getValue());
+                getCurrentTab().setName(event.getValue());
                 NBTTagCompound nbt = new NBTTagCompound();
-                tab.writeToNBT(nbt);
-                sendClientAction("comp-change-tab", nbt);
+                nbt.setString("name", event.getValue());
+                sendTabChange("comp-tab-name", nbt);
             }
         }.setOrigin(EventHandler.Origin.Self, tabName));
         y2 += 20;
@@ -295,13 +294,8 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
                 if (getHeldItemStack() == null) {
                     return;
                 }
-                CompartmentTab tab = getCurrentTab();
-                ItemStack stack = getHeldItemStack().copy();
-                stack.stackSize = 1;
-                tab.setIcon(stack);
-                NBTTagCompound nbt = new NBTTagCompound();
-                tab.writeToNBT(nbt);
-                sendClientAction("comp-change-tab", nbt);
+                getCurrentTab().setIcon(getHeldItemStack());
+                sendTabChange("comp-tab-icon", new NBTTagCompound());
             }
         });
 
@@ -331,11 +325,10 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
 
                 @Override
                 public void onEvent(EventMouse.Down event) {
-                    CompartmentTab tab = getCurrentTab();
-                    tab.setColor(color.getValue());
+                    getCurrentTab().setColor(color.getValue());
                     NBTTagCompound nbt = new NBTTagCompound();
-                    tab.writeToNBT(nbt);
-                    sendClientAction("comp-change-tab", nbt);
+                    nbt.setByte("color", (byte) color.getValue().ordinal());
+                    sendTabChange("comp-tab-color", nbt);
                 }
             });
             color.addHelp(I18N.localise("binniecore.machine.storage.tooltip.color"));
@@ -574,6 +567,11 @@ public class WindowCompartment extends WindowMachine implements IWindowAffectsSh
 
     public CompartmentTab getCurrentTab() {
         return getTab(currentTab);
+    }
+
+    private void sendTabChange(String name, NBTTagCompound nbt) {
+        nbt.setByte("id", (byte) currentTab);
+        sendClientAction(name, nbt);
     }
 
     private class SearchButton extends ControlButton {

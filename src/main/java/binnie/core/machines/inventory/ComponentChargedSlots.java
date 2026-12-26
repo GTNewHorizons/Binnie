@@ -50,7 +50,7 @@ public class ComponentChargedSlots extends MachineComponent implements INetwork.
 
     @Override
     public void receiveGuiNBT(Side side, EntityPlayer player, String name, NBTTagCompound nbt) {
-        if (!name.equals("slot-charges")) {
+        if (side != Side.CLIENT || !name.equals("slot-charges")) {
             return;
         }
 

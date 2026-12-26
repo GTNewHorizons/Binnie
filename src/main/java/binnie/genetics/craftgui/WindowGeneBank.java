@@ -67,6 +67,15 @@ public class WindowGeneBank extends WindowMachine {
         }
 
         ItemStack held = getHeldItemStack();
+        if (held == null || held.stackSize != 1
+                || !Engineering.isGeneAcceptor(held)
+                || !Engineering.canAcceptGene(held, gene)) {
+            return;
+        }
+        if (!isNei && !GeneTracker.getTracker(getWorld(), getUsername()).isSequenced(gene)) {
+            return;
+        }
+
         ItemStack converted = Engineering.addGene(held, gene);
         getPlayer().inventory.setItemStack(converted);
         getPlayer().inventory.markDirty();

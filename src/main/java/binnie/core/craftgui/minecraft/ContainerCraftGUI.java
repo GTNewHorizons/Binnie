@@ -158,6 +158,8 @@ public class ContainerCraftGUI extends Container {
 
             final ItemStack stack = windowInventory.getStackInSlot(i);
             if (stack == null) continue;
+            // A dimension change closes the container twice
+            windowInventory.setInventorySlotContents(i, null);
 
             final ItemStack newStack = new TransferRequest(stack, playerInventory).transfer(true);
             if (newStack == null) continue;
@@ -551,14 +553,17 @@ public class ContainerCraftGUI extends Container {
     }
 
     private boolean createSlot(InventoryType type, int index, int slotNumber) {
-        if (inventorySlots.get(slotNumber) != null) return false;
-
         IInventory inventory = getInventory(type);
+        // The client numbers its slots in order, so a new one always goes at the end
+        if (inventory == null || slotNumber != inventorySlots.size()) {
+            return false;
+        }
+
         Slot slot = new CustomSlot(inventory, index);
         slot.slotNumber = slotNumber;
+        ItemStack stack = slot.getStack();
         indexSlot(slot);
         inventorySlots.add(slotNumber, slot);
-        ItemStack stack = slot.getStack();
         inventoryItemStacks.add(slotNumber, stack == null ? null : stack.copy());
         return true;
     }

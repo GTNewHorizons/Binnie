@@ -77,7 +77,8 @@ public class TileEntityMachineBase extends TileEntity implements IInventoryMachi
 
     @Override
     public boolean isUseableByPlayer(EntityPlayer player) {
-        return !isInvalid() && getWorldObj().getTileEntity(xCoord, yCoord, zCoord) == this
+        return !isInvalid() && player.worldObj == getWorldObj()
+                && getWorldObj().getTileEntity(xCoord, yCoord, zCoord) == this
                 && player.getDistanceSq(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5) <= 64.0
                 && getInventory().isUseableByPlayer(player);
     }
