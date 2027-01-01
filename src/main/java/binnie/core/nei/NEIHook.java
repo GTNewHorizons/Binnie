@@ -1,8 +1,12 @@
 package binnie.core.nei;
 
+import net.minecraft.item.ItemStack;
+
 import org.lwjgl.opengl.GL11;
 
 import binnie.core.craftgui.minecraft.Window;
+import codechicken.nei.SearchField;
+import codechicken.nei.api.ItemFilter;
 import codechicken.nei.guihook.GuiContainerManager;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Optional;
@@ -103,5 +107,24 @@ public final class NEIHook {
 
     public static void mouseUp(int mouseX, int mouseY, int button) {
         if (enabled) mouseUpImpl(mouseX, mouseY, button);
+    }
+
+    @Optional.Method(modid = "NotEnoughItems")
+    private static boolean matchesSearchImpl(String text, ItemStack stack) {
+        try {
+            ItemFilter filter = SearchField.searchParser.getFilter(text, false);
+            return filter == null || filter.matches(stack);
+        } catch (Throwable ignored) {
+            return stack.getDisplayName().toLowerCase().contains(text.toLowerCase());
+        }
+    }
+
+    /**
+     * Whether the stack matches the given search text under NEI's own search rules (item name, mod name, tooltip, ore
+     * dictionary, identifier, search prefixes, ...). Only meaningful when {@link #enabled} is true; returns false
+     * otherwise.
+     */
+    public static boolean matchesSearch(String text, ItemStack stack) {
+        return enabled && matchesSearchImpl(text, stack);
     }
 }
