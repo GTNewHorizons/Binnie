@@ -315,6 +315,11 @@ public class Botany extends AbstractMod {
 
         @SubscribeEvent
         public void plantVanilla(BlockEvent.PlaceEvent event) {
+            // other mods can place blocks that aren't the held item, or with an empty hand
+            if (event.itemInHand == null || Block.getBlockFromItem(event.itemInHand.getItem()) != event.block) {
+                return;
+            }
+
             World world = event.world;
             int x = event.x;
             int y = event.y;
