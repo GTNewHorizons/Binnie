@@ -41,8 +41,9 @@ public class ManagerGenetics extends ManagerBase {
     public BreedingSystem mothBreedingSystem;
     public BreedingSystem flowerBreedingSystem;
     private final Map<ISpeciesRoot, BreedingSystem> breedingSystems;
-    private final List<IChromosomeType> invalidChromosomeTypes;
-    private final Map<ISpeciesRoot, Map<IChromosomeType, List<IAllele>>> chromosomeArray;
+    // Swapped for finished ones by loadAlleles, see BreedingSystem
+    private volatile List<IChromosomeType> invalidChromosomeTypes;
+    private volatile Map<ISpeciesRoot, Map<IChromosomeType, List<IAllele>>> chromosomeArray;
 
     public ManagerGenetics() {
         breedingSystems = new LinkedHashMap<>();
@@ -190,7 +191,8 @@ public class ManagerGenetics extends ManagerBase {
     }
 
     private void loadAlleles() {
-        invalidChromosomeTypes.clear();
+        List<IChromosomeType> invalidTypes = new ArrayList<>();
+        Map<ISpeciesRoot, Map<IChromosomeType, List<IAllele>>> chromosomeMaps = new LinkedHashMap<>();
         for (ISpeciesRoot root : AlleleManager.alleleRegistry.getSpeciesRoot().values()) {
             BreedingSystem system = getSystem(root);
             Map<IChromosomeType, List<IAllele>> chromosomeMap = new LinkedHashMap<>();
@@ -215,14 +217,16 @@ public class ManagerGenetics extends ManagerBase {
 
                 system.addExtraAlleles(chromosome, alleles);
                 if (alleles.isEmpty()) {
-                    invalidChromosomeTypes.add(chromosome);
+                    invalidTypes.add(chromosome);
                 } else {
                     List<IAllele> alleleList = new ArrayList<>(alleles);
                     chromosomeMap.put(chromosome, alleleList);
                 }
             }
-            chromosomeArray.put(root, chromosomeMap);
+            chromosomeMaps.put(root, chromosomeMap);
         }
+        invalidChromosomeTypes = invalidTypes;
+        chromosomeArray = chromosomeMaps;
     }
 
     public Map<IChromosomeType, List<IAllele>> getChromosomeMap(ISpeciesRoot root) {

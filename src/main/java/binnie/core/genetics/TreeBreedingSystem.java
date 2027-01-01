@@ -50,8 +50,8 @@ import forestry.core.genetics.alleles.EnumAllele;
 
 public class TreeBreedingSystem extends BreedingSystem {
 
-    public UniqueItemStackSet allFruits = new UniqueItemStackSet();
-    public UniqueItemStackSet allWoods = new UniqueItemStackSet();
+    public volatile UniqueItemStackSet allFruits = new UniqueItemStackSet();
+    public volatile UniqueItemStackSet allWoods = new UniqueItemStackSet();
     private final UniqueItemStackSet discoveredFruits = new UniqueItemStackSet();
     private final UniqueItemStackSet discoveredWoods = new UniqueItemStackSet();
 
@@ -148,16 +148,22 @@ public class TreeBreedingSystem extends BreedingSystem {
     @Override
     public void calculateArrays() {
         super.calculateArrays();
+        // Added to the last ones, which keeps the order the database lists them in
+        UniqueItemStackSet fruits = new UniqueItemStackSet();
+        fruits.addAll(allFruits);
+        UniqueItemStackSet woods = new UniqueItemStackSet();
+        woods.addAll(allWoods);
+        // Not the shared instance, screens use that one
+        FakeWorld world = FakeWorld.SilentObjectCreator.create(FakeWorld.class);
         for (IAlleleSpecies species : allActiveSpecies) {
             IAlleleTreeSpecies tSpecies = (IAlleleTreeSpecies) species;
             ITreeGenome genome = (ITreeGenome) getSpeciesRoot()
                     .templateAsGenome(getSpeciesRoot().getTemplate(tSpecies.getUID()));
 
-            FakeWorld world = FakeWorld.instance;
             genome.getPrimary().getGenerator().setLogBlock(genome, world, 0, 0, 0, ForgeDirection.UP);
             ItemStack wood = world.getWooLog();
             if (wood != null) {
-                allWoods.add(wood);
+                woods.add(wood);
             }
 
             // TODO ???
@@ -166,8 +172,10 @@ public class TreeBreedingSystem extends BreedingSystem {
             // {
             // this.allWoods.add(wood);
             // }
-            allFruits.addAll(Arrays.asList(genome.getFruitProvider().getProducts()));
+            fruits.addAll(Arrays.asList(genome.getFruitProvider().getProducts()));
         }
+        allFruits = fruits;
+        allWoods = woods;
     }
 
     public Collection<IAlleleSpecies> getTreesThatBearFruit(ItemStack fruit, boolean nei, World world,

@@ -48,12 +48,14 @@ public abstract class BreedingSystem implements IItemStackRepresentative {
 
     protected BinnieIcon iconUndiscovered;
     protected BinnieIcon iconDiscovered;
-    protected List<IAlleleSpecies> allActiveSpecies = new ArrayList<>();
 
-    private List<IClassification> allBranches = new ArrayList<>();
-    private List<IMutation> allMutations = new ArrayList<>();
-    private Map<IAlleleSpecies, List<IMutation>> resultantMutations = new HashMap<>();
-    private Map<IAlleleSpecies, List<IMutation>> furtherMutations = new HashMap<>();
+    // A world load can rebuild these while another thread reads them, so calculateArrays swaps in finished ones and
+    // nothing may change them after that.
+    protected volatile List<IAlleleSpecies> allActiveSpecies = new ArrayList<>();
+    private volatile List<IClassification> allBranches = new ArrayList<>();
+    private volatile List<IMutation> allMutations = new ArrayList<>();
+    private volatile Map<IAlleleSpecies, List<IMutation>> resultantMutations = new HashMap<>();
+    private volatile Map<IAlleleSpecies, List<IMutation>> furtherMutations = new HashMap<>();
 
     public BreedingSystem() {
         Binnie.Genetics.registerBreedingSystem(this);
@@ -104,32 +106,32 @@ public abstract class BreedingSystem implements IItemStackRepresentative {
 
     public void calculateArrays() {
         Collection<IAllele> allAlleles = AlleleManager.alleleRegistry.getRegisteredAlleles().values();
-        resultantMutations = new HashMap<>();
-        furtherMutations = new HashMap<>();
-        allActiveSpecies = new ArrayList<>();
+        Map<IAlleleSpecies, List<IMutation>> resultant = new HashMap<>();
+        Map<IAlleleSpecies, List<IMutation>> further = new HashMap<>();
+        List<IAlleleSpecies> activeSpecies = new ArrayList<>();
 
         for (IAllele species : allAlleles) {
             if (getSpeciesRoot().getTemplate(species.getUID()) != null) {
-                resultantMutations.put((IAlleleSpecies) species, new ArrayList<>());
-                furtherMutations.put((IAlleleSpecies) species, new ArrayList<>());
+                resultant.put((IAlleleSpecies) species, new ArrayList<>());
+                further.put((IAlleleSpecies) species, new ArrayList<>());
 
                 if (isBlacklisted(species) || species.getUID().contains("speciesBotAlfheim")) {
                     continue;
                 }
-                allActiveSpecies.add((IAlleleSpecies) species);
+                activeSpecies.add((IAlleleSpecies) species);
             }
         }
 
-        allMutations = new ArrayList<>();
+        List<IMutation> activeMutations = new ArrayList<>();
         Collection<IClassification> allRegBranches = AlleleManager.alleleRegistry.getRegisteredClassifications()
                 .values();
-        allBranches = new ArrayList<>();
+        List<IClassification> activeBranches = new ArrayList<>();
         for (IClassification branch : allRegBranches) {
             if (branch.getMemberSpecies().length > 0
                     && getSpeciesRoot().getTemplate(branch.getMemberSpecies()[0].getUID()) != null) {
                 boolean possible = false;
                 for (IAlleleSpecies species2 : branch.getMemberSpecies()) {
-                    if (allActiveSpecies.contains(species2)) {
+                    if (activeSpecies.contains(species2)) {
                         possible = true;
                         break;
                     }
@@ -137,7 +139,7 @@ public abstract class BreedingSystem implements IItemStackRepresentative {
                 if (!possible) {
                     continue;
                 }
-                allBranches.add(branch);
+                activeBranches.add(branch);
             }
         }
 
@@ -150,7 +152,7 @@ public abstract class BreedingSystem implements IItemStackRepresentative {
             }
 
             for (IMutation mutation : mutations) {
-                allMutations.add(mutation);
+                activeMutations.add(mutation);
                 Set<IAlleleSpecies> participatingSpecies = new LinkedHashSet<>();
                 if (mutation.getAllele0() != null) {
                     participatingSpecies.add(mutation.getAllele0());
@@ -160,15 +162,22 @@ public abstract class BreedingSystem implements IItemStackRepresentative {
                 }
 
                 for (IAlleleSpecies species3 : participatingSpecies) {
-                    if (allActiveSpecies.contains(species3)) {
-                        furtherMutations.get(species3).add(mutation);
+                    if (activeSpecies.contains(species3)) {
+                        further.get(species3).add(mutation);
                     }
                 }
-                if (resultantMutations.containsKey(mutation.getTemplate()[0])) {
-                    resultantMutations.get(mutation.getTemplate()[0]).add(mutation);
+                if (resultant.containsKey(mutation.getTemplate()[0])) {
+                    resultant.get(mutation.getTemplate()[0]).add(mutation);
                 }
             }
         }
+
+        // Mutations before species, so every species a reader can see already has its lists
+        resultantMutations = resultant;
+        furtherMutations = further;
+        allMutations = activeMutations;
+        allBranches = activeBranches;
+        allActiveSpecies = activeSpecies;
     }
 
     public boolean isBlacklisted(IAllele allele) {
