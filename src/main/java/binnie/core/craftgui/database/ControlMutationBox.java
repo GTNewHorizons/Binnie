@@ -1,5 +1,6 @@
 package binnie.core.craftgui.database;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import binnie.core.craftgui.IWidget;
@@ -45,7 +46,7 @@ class ControlMutationBox extends ControlListBox<IMutation> {
             return;
         }
 
-        List<IMutation> mutations = system.getFurtherMutations(species);
+        List<IMutation> mutations = new ArrayList<>(system.getFurtherMutations(species));
         int i = 0;
         while (i < mutations.size()) {
             IMutation mutation = mutations.get(i);
